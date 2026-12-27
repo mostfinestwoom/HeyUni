@@ -78,7 +78,9 @@ app.MapGet("/health", async (NpgsqlDataSource source, CancellationToken ct) =>
     return Results.Ok();
 }).AllowAnonymous().ExcludeFromDescription();
 app.MapOpenApi().AllowAnonymous();
-app.MapScalarApiReference("/docs", options => options.WithTitle("API de HeyUni")).AllowAnonymous();
+app.MapScalarApiReference("/docs", options => options.WithTitle("API de HeyUni")
+    // Sin herramientas del proveedor: abren publicidad propia y envían datos de uso.
+    .HideDeveloperTools().DisableAgent().DisableMcp().DisableTelemetry().HideClientButton().DisableDefaultFonts()).AllowAnonymous();
 var api = app.MapGroup("/api").ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status401Unauthorized);
 api.MapAccounts(builder.Configuration["DemoLogin"] is { Length: > 0 } demo ? demo : null);
 api.MapCommunities();
