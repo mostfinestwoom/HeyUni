@@ -1,0 +1,32 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { global-json-file: global.json }
+      # Testcontainers levanta un PostgreSQL real; sin base de datos, las pruebas fallan en lugar de omitirse.
+      - run: dotnet test --project tests/HeyUni.Tests
+      - run: node --test "tests/web/*.mjs"
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up --build --detach
+      - name: La aplicación responde y la cuenta de demostración ve sus comunidades
+        run: |
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+          curl --fail --silent --show-error --cookie-jar jar --json '{}' http://localhost:8080/api/auth/demo
+          curl --fail --silent --show-error --cookie jar http://localhost:8080/api/me/communities | grep "Estructuras de datos"
+      - if: failure()
+        run: docker compose logs

@@ -1,0 +1,17 @@
+# Plano de Render. Los valores con sync: false se escriben en su panel, nunca en el repositorio.
+# Pasos completos en docs/despliegue.md
+services:
+  - type: web
+    name: heyuni
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: Proxies
+        value: 1
+      - key: DemoLogin
+        value: demo.alba
+      - key: ConnectionStrings__Runtime
+        sync: false

@@ -1,0 +1,40 @@
+# Entorno local completo: docker compose up --build  ->  http://localhost:8080
+# Las contraseñas son solo para esta base, que no publica ningún puerto. No las reutilices en un servidor.
+x-app: &app
+  build: .
+  image: heyuni
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: heyuni_admin
+      POSTGRES_PASSWORD: local_admin
+      POSTGRES_DB: heyuni
+    volumes: [data:/var/lib/postgresql]
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U heyuni_admin -d heyuni
+      interval: 2s
+      retries: 30
+
+  # Termina en segundos. Es el único que conoce las credenciales que pueden cambiar el esquema.
+  setup:
+    <<: *app
+    command: [provision, migrate, seed]
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ConnectionStrings__Admin: Host=db;Database=heyuni;Username=heyuni_admin;Password=local_admin
+      ConnectionStrings__Migrator: Host=db;Database=heyuni;Username=heyuni_migrator;Password=local_migrator
+      ConnectionStrings__Runtime: &runtime Host=db;Database=heyuni;Username=heyuni_app;Password=local_app
+
+  web:
+    <<: *app
+    depends_on: { setup: { condition: service_completed_successfully } }
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Runtime: *runtime
+      DemoLogin: demo.alba
+
+volumes:
+  data:
