@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.idea/
+.vscode/
+*.user
+TestResults/
+# Base local, contraseñas generadas y notas personales
+.local/
+.env
+CLAUDE.md

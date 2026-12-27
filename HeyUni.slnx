@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HeyUni.Domain/HeyUni.Domain.csproj" />
+    <Project Path="src/HeyUni.Application/HeyUni.Application.csproj" />
+    <Project Path="src/HeyUni.Infrastructure/HeyUni.Infrastructure.csproj" />
+    <Project Path="src/HeyUni.Api/HeyUni.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HeyUni.Tests/HeyUni.Tests.csproj" />
+  </Folder>
+</Solution>

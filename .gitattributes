@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.ps1 text eol=lf
+*.png binary
+# Las migraciones aplicadas son inmutables byte a byte, incluidos sus finales de línea.
+/src/HeyUni.Infrastructure/Migrations/*.sql -text
