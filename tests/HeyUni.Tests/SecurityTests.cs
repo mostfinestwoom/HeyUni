@@ -188,6 +188,24 @@ public class SecurityTests(TestApp app)
         await browser.Rejects(HttpStatusCode.Unauthorized, "invalid_credentials", Post, "/api/auth/login", new { login = "otra.cuenta", password = User.Password });
     }
 
+    /// <summary>Cadena de Render: visitante, Cloudflare y proxy interno, cuyas direcciones cambian entre peticiones.</summary>
+    [Fact]
+    public async Task Address_limit_follows_the_visitor_behind_changing_proxies()
+    {
+        await using var host = app.Host(credentialsPerMinute: 2, proxies: 3);
+        async Task<HttpStatusCode> Attempt(string visitor, int hop, string invented = "")
+        {
+            using var browser = app.Browser(host);
+            browser.DefaultRequestHeaders.Add("X-Forwarded-For", $"{invented}{visitor}, 172.70.0.{hop}, 10.0.0.{hop}");
+            return (await browser.Try(Post, "/api/auth/login", new { login = $"nadie{hop}", password = User.Password })).StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.Unauthorized, await Attempt("198.51.100.1", 1));
+        Assert.Equal(HttpStatusCode.Unauthorized, await Attempt("198.51.100.1", 2));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Attempt("198.51.100.1", 3));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Attempt("198.51.100.1", 4, invented: "203.0.113.9, "));
+        Assert.Equal(HttpStatusCode.Unauthorized, await Attempt("198.51.100.2", 5));
+    }
+
     [Fact]
     public async Task Registration_validates_and_never_accepts_an_academic_identity()
     {

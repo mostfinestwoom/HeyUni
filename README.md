@@ -13,6 +13,9 @@ cuota de energía del día. Quien tiene matrícula ve además su avance por mate
 
 **C# 14 y .NET 10, PostgreSQL 18, HTML, CSS y JavaScript sin framework.**
 
+**Pruébalo en https://heyuni.onrender.com** con «Entrar como invitado». El servidor gratuito se duerme sin visitas y la
+primera carga puede tardar. Así se publicó: [guía de despliegue](docs/despliegue.md).
+
 ## Ejecutar
 
 Con Docker:
@@ -71,7 +74,6 @@ los avatares salen idénticos a los del prototipo en Java.
 - Los límites de intentos se cuentan en memoria, así que suponen una sola instancia.
 - La lista de comunidades abiertas muestra 50 como máximo.
 - Los datos académicos son ficticios. No hay pantalla para cargar materias ni para borrar una cuenta.
-- La guía de [despliegue](docs/despliegue.md) no se ha ejecutado todavía en un servidor público.
 
 ## Origen
 

@@ -9,8 +9,9 @@ services:
     envVars:
       - key: PORT
         value: 8080
+      # Cloudflare y los proxies internos de Render. Con 1, el límite de intentos contaba la IP de un proxy.
       - key: Proxies
-        value: 1
+        value: 3
       - key: DemoLogin
         value: demo.alba
       - key: ConnectionStrings__Runtime

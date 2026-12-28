@@ -1,7 +1,6 @@
 # Publicar HeyUni con Neon y Render
 
-Guía preparada pero **no ejecutada**: hacen falta cuentas propias en ambos servicios. La imagen y las migraciones sí se
-prueban en cada commit, y el dueño de la base en las pruebas no es superusuario, igual que en Neon.
+Así está publicado https://heyuni.onrender.com. La imagen y las migraciones se prueban en cada commit, y el dueño de la base en las pruebas no es superusuario, igual que en Neon.
 
 ## 1. Base de datos en Neon
 
@@ -14,6 +13,9 @@ prueban en cada commit, y el dueño de la base en las pruebas no es superusuario
 ```text
 Host=ep-ejemplo.neon.tech;Database=neondb;Username=USUARIO;Password=CLAVE;SSL Mode=VerifyFull
 ```
+
+Si la contraseña de Neon da el error `28P01`, comprueba que la cadena se copió de la rama correcta y con su botón. Evita `;` y
+comillas en las que inventes: un `;` corta la cadena.
 
 ## 2. Preparar el esquema desde tu PC
 
@@ -31,9 +33,13 @@ dotnet run --project src/HeyUni.Api -- provision migrate seed
 
 1. New, Blueprint, y elige este repositorio. Render lee `render.yaml`.
 2. Cuando pida `ConnectionStrings__Runtime`, pega **solo** esa. Las otras dos no deben llegar nunca al servidor web.
-3. Comprueba `Proxies`. Indica cuántos proxies hay delante de la aplicación y de él depende la IP que usan los límites de
-   intentos. Si el valor es menor que el real, muchas personas compartirán un mismo límite; si es mayor, se podría
-   falsificar la IP. Verifícalo entrando desde dos redes distintas.
+3. Comprueba `Proxies`: cuántas direcciones añaden los servidores que hay delante de la aplicación. De él depende la IP que
+   usan los límites de intentos. En Render se usa 3, según su comunidad; no está en su documentación, así que hay que probarlo:
+   - Falla la entrada 11 veces en un minuto con **identificadores distintos**. La última debe decir «Demasiados intentos».
+   - En ese mismo minuto, entra como invitado desde otra red, por ejemplo los datos del celular. Debe funcionar.
+
+   Si la primera parte no bloquea o la segunda queda bloqueada, el número no es correcto. Repetir un mismo identificador no
+   sirve para comprobarlo: ese límite es por cuenta y se mantiene, a propósito, aunque cambies de red.
 
 ## Antes de enseñarlo
 

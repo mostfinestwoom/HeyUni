@@ -46,12 +46,13 @@ public sealed class TestApp : IAsyncLifetime
     }
 
     /// <summary>Entorno de producción, para probar las cookies seguras reales. Los límites altos evitan interferencias entre pruebas.</summary>
-    public WebApplicationFactory<Program> Host(int credentialsPerMinute = 100_000, int loginPer5Minutes = 100_000) =>
+    public WebApplicationFactory<Program> Host(int credentialsPerMinute = 100_000, int loginPer5Minutes = 100_000, int proxies = 0) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(host => host
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:Runtime", Runtime)
             .UseSetting("Logging:LogLevel:Default", "Warning")
             .UseSetting("DemoLogin", "demo.alba")
+            .UseSetting("Proxies", proxies.ToString())
             .UseSetting("RateLimits:ApiPerMinute", "1000000")
             .UseSetting("RateLimits:CredentialsPerMinute", credentialsPerMinute.ToString())
             .UseSetting("RateLimits:LoginPer5Minutes", loginPer5Minutes.ToString()));
