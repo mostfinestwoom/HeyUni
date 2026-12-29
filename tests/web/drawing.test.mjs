@@ -19,7 +19,7 @@ test('una cuenta sin credencial recibe el mismo avatar que en el prototipo', () 
 });
 
 test('una opción desconocida se sustituye y todas las conocidas se dibujan', () => {
-  assert.equal(encode(decode('9-0-9-0-0-9', 'x')), '0-0-0-0-0-0');
+  assert.equal(encode(decode('9-9-9-0-0-9', 'x')), '9-0-0-0-0-0');
   TRAITS.forEach(([, options], trait) => {
     assert.ok(options.length <= 10, 'la base guarda un solo dígito por rasgo');
     options.forEach((_, option) => {

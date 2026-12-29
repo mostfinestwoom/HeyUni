@@ -19,6 +19,10 @@ export const svg = (tag, props, ...children) => fill(document.createElementNS('h
 export const button = (text, onclick, className = '') => h('button', { type: 'button', className, onclick }, text);
 export const link = (text, href, className = '') => h('a', { href, className }, text);
 
+export async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return 'Copiado.'; } catch { return 'Selecciónalo y cópialo a mano.'; }
+}
+
 let toastTimer;
 export function toast(message) {
   const element = document.getElementById('toast');

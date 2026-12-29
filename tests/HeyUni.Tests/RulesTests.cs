@@ -26,6 +26,29 @@ public class RulesTests
     [InlineData(null, null)]
     public void Login_is_normalized_or_discarded(string? input, string? expected) => Assert.Equal(expected, LoginIdentifier.Normalize(input));
 
+    [Theory]
+    [InlineData("uam", "20001234", "20001234@uam")]
+    [InlineData("uni", "20001234", "20001234@uni")]
+    [InlineData("unan-leon", " 00-12345-6 ", "00123456@unan-leon")]
+    [InlineData("una", "2000-1234U", "20001234u@una")]
+    [InlineData("uam", "Ana Perez", null)]
+    [InlineData("uam", "123", null)]
+    [InlineData("uam", "20001234@uni", null)]
+    [InlineData("inventada", "20001234", null)]
+    [InlineData(null, null, null)]
+    public void Card_belongs_to_one_university_and_is_never_a_name(string? university, string? card, string? expected) =>
+        Assert.Equal(expected, LoginIdentifier.FromCard(university, card));
+
+    [Fact]
+    public void Catalog_codes_are_unique_and_every_name_fits_in_the_profile()
+    {
+        Assert.Equal(AcademicCatalog.Universities.Length, AcademicCatalog.Universities.DistinctBy(item => item.Code).Count());
+        var careers = AcademicCatalog.Careers.SelectMany(area => area.Careers).ToList();
+        Assert.Equal(careers.Count, careers.Distinct().Count());
+        Assert.All(AcademicCatalog.Universities, item => Assert.Equal($"12345678901234567890@{item.Code}", LoginIdentifier.Normalize($"12345678901234567890@{item.Code}")));
+        Assert.All(careers.Concat(AcademicCatalog.Universities.Select(item => item.Name)), name => Assert.InRange(name.Length, 2, 120));
+    }
+
     [Fact]
     public void Length_counts_characters_like_postgresql()
     {

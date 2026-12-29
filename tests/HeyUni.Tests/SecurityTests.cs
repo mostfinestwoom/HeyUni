@@ -210,13 +210,32 @@ public class SecurityTests(TestApp app)
     public async Task Registration_validates_and_never_accepts_an_academic_identity()
     {
         var browser = app.Browser();
-        var login = $"user.{Guid.NewGuid():N}";
-        await browser.Rejects(HttpStatusCode.BadRequest, "invalid_password", Post, "/api/auth/register", new { login, password = "corta", alias = "Ana" });
-        await browser.Rejects(HttpStatusCode.BadRequest, "invalid_alias", Post, "/api/auth/register", new { login, password = User.Password });
-        await browser.Rejects(HttpStatusCode.BadRequest, "invalid_login", Post, "/api/auth/register", new { login = "a b", password = User.Password, alias = "Ana" });
-        await browser.Post<Registered>("/api/auth/register", new { login, password = User.Password, alias = "Ana", studentId = Guid.NewGuid(), universityId = Guid.NewGuid() });
-        await browser.Rejects(HttpStatusCode.Conflict, "login_unavailable", Post, "/api/auth/register", new { login = login.ToUpperInvariant(), password = User.Password, alias = "Ana" });
-        Assert.Equal(1, await app.Sql<int>("select count(*) from replica.access_account where login_identifier = @login and student_id is null", new { login }));
+        var studentCard = TestApp.NewCard();
+        Task Refuses(string code, object body) => browser.Rejects(HttpStatusCode.BadRequest, code, Post, "/api/auth/register", body);
+        await Refuses("invalid_password", new { university = "uam", studentCard, password = "corta", alias = "Ana" });
+        await Refuses("invalid_alias", new { university = "uam", studentCard, password = User.Password });
+        await Refuses("invalid_card", new { university = "uam", studentCard = "ana.perez", password = User.Password, alias = "Ana" });
+        await Refuses("invalid_university", new { university = "inventada", studentCard, password = User.Password, alias = "Ana" });
+        await Refuses("invalid_request", new { university = "uam", studentCard, password = User.Password, alias = "Ana", career = "Inventada" });
+        await browser.Post<Registered>("/api/auth/register", new { university = "uam", studentCard, password = User.Password, alias = "Ana",
+            career = "Derecho", studentId = Guid.NewGuid(), universityId = Guid.NewGuid() });
+        await browser.Rejects(HttpStatusCode.Conflict, "login_unavailable", Post, "/api/auth/register",
+            new { university = "uam", studentCard = studentCard.Insert(4, "-"), password = User.Password, alias = "Ana" });
+        // El mismo número en otra universidad es otra persona.
+        await browser.Post<Registered>("/api/auth/register", new { university = "uni", studentCard, password = User.Password, alias = "Ana" });
+        Assert.Equal(1, await app.Sql<int>("select count(*) from replica.access_account where login_identifier = @login and student_id is null", new { login = $"{studentCard}@uam" }));
+    }
+
+    [Fact]
+    public async Task Card_signs_in_and_never_leaves_the_server()
+    {
+        var user = await app.Register(); var card = user.Login.Split('@')[0];
+        var browser = app.Browser();
+        await browser.Rejects(HttpStatusCode.Unauthorized, "invalid_credentials", Post, "/api/auth/login", new { university = "uni", studentCard = card, password = User.Password });
+        await browser.Send(Post, "/api/auth/login", new { university = "uam", studentCard = $" {card} ", password = User.Password });
+        var community = await user.Community(); await user.Post(community);
+        foreach (var path in new[] { "/api/me", "/api/me/profile", $"/api/profiles/{user.Id}", $"{community}/administration", $"{community}/posts", $"{community}/report" })
+            Assert.DoesNotContain(card, await browser.GetStringAsync(path));
     }
 
     [Fact]

@@ -96,8 +96,14 @@ internal sealed class CommunityStore(Database db) : ICommunityStore
     }, ct);
 
     public Task SetMember(Guid actor, Guid community, MemberEdit edit, CancellationToken ct) =>
-        db.Execute("select replica.set_community_member(@actor, @community, @AccountId, @Login, @Role, @State)",
-            new { actor, community, edit.AccountId, edit.Login, edit.Role, edit.State }, ct);
+        db.Execute("select replica.set_community_member(@actor, @community, @AccountId, null, @Role, @State)",
+            new { actor, community, edit.AccountId, edit.Role, edit.State }, ct);
+
+    public Task<string> Invitation(Guid actor, Guid community, bool renew, CancellationToken ct) =>
+        db.Single<string>("select replica.community_invitation(@actor, @community, @renew)", new { actor, community, renew }, ct);
+
+    public Task<Guid> AcceptInvitation(Guid actor, string code, CancellationToken ct) =>
+        db.Single<Guid>("select replica.accept_invitation(@actor, @code)", new { actor, code }, ct);
 
     public async Task<List<Tag>> Tags(Guid actor, Guid community, CancellationToken ct) =>
         (await db.Document<List<Tag>>("select replica.community_tags(@actor, @community)", new { actor, community }, ct))!;

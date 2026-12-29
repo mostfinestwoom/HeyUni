@@ -1,19 +1,21 @@
 using HeyUni.Api.Security;
 using HeyUni.Application;
+using HeyUni.Domain;
 
 namespace HeyUni.Api.Endpoints;
 
 public static class AccountEndpoints
 {
     public sealed record Me(Guid AccountId, string Alias, string? Avatar, string? University);
-    public sealed record AccessOptions(bool Demo);
+    public sealed record AccessOptions(bool Demo, University[] Universities, CareerArea[] Careers);
     public sealed record AccessToken(string Token);
     public sealed record AvatarEdit(string? Avatar);
 
     public static void MapAccounts(this IEndpointRouteBuilder api, string? demoLogin)
     {
         var auth = api.MapGroup("/auth").WithTags("Acceso").AllowAnonymous();
-        auth.MapGet("/options", () => new AccessOptions(demoLogin is not null)).WithSummary("Indica si hay cuenta de demostración");
+        auth.MapGet("/options", () => new AccessOptions(demoLogin is not null, AcademicCatalog.Universities, AcademicCatalog.Careers))
+            .WithSummary("Universidades y carreras que se pueden elegir, y si hay cuenta de demostración");
 
         var credentials = auth.MapGroup("").RequireRateLimiting(RateLimits.Credentials);
         credentials.MapPost("/register", async (Registration registration, AccountService accounts, CancellationToken ct) =>
@@ -69,7 +71,7 @@ public static class AccountEndpoints
             .WithSummary("Cambia la contraseña y cierra las demás sesiones");
         me.MapGet("/profile", (HttpContext http, IAccountStore accounts, CancellationToken ct) =>
             accounts.OwnProfile(SessionAuthentication.Actor(http).AccountId, ct));
-        me.MapPut("/profile", (ProfileEdit edit, HttpContext http, IAccountStore accounts, CancellationToken ct) =>
+        me.MapPut("/profile", (ProfileEdit edit, HttpContext http, AccountService accounts, CancellationToken ct) =>
                 accounts.UpdateProfile(SessionAuthentication.Actor(http).AccountId, edit, ct))
             .ProducesProblem(StatusCodes.Status409Conflict).WithSummary("Exige la versión leída para no pisar otro cambio");
         me.MapPut("/avatar", async (AvatarEdit edit, HttpContext http, IAccountStore accounts, CancellationToken ct) =>

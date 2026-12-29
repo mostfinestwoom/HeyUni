@@ -64,13 +64,15 @@ public sealed class TestApp : IAsyncLifetime
 
     public async Task<User> Register(string alias = "Persona de prueba")
     {
-        var login = $"user.{Guid.NewGuid():N}";
+        var studentCard = NewCard();
         var browser = Browser();
-        var created = await browser.Post<Registered>("/api/auth/register", new { login, password = User.Password, alias });
-        var user = new User(browser, created.AccountId, login, created.RecoveryCode);
+        var created = await browser.Post<Registered>("/api/auth/register", new { university = "uam", studentCard, password = User.Password, alias });
+        var user = new User(browser, created.AccountId, $"{studentCard}@uam", created.RecoveryCode);
         await user.SignIn(browser);
         return user;
     }
+
+    public static string NewCard() => Random.Shared.NextInt64(1_000_000_000_000, 9_999_999_999_999).ToString();
 
     public async Task<HttpClient> Demo()
     {

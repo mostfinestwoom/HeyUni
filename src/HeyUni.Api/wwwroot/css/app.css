@@ -128,6 +128,17 @@ details[open] { display: grid; gap: .5rem; }
 .ranking li:first-child .place { color: var(--amber); }
 .level { font-size: .82rem; color: var(--pale); }
 
+/* Tutorial */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem 2rem; }
+.steps li { display: grid; gap: .4rem; align-content: start; padding-top: .8rem; border-top: 4px solid var(--line); color: var(--ash); }
+.steps .done h2::before { content: "✓ "; }
+.steps .done { border-color: var(--amber); }
+.steps [aria-current] { border-color: var(--pale); color: var(--bone); }
+.steps [aria-current] h2 { color: var(--pale); }
+.guide { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1.5rem; margin: 0; }
+.guide dt { font-weight: 700; }
+.guide dd { margin: 0; }
+
 /* Administración */
 .table { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; min-width: 34rem; }
@@ -184,7 +195,7 @@ body:has(.access) { background: #000; }
 .motto { color: var(--amber); }
 .lead { font-size: 1rem; }
 .access-panel { display: grid; gap: 1rem; padding: 1.4rem; background: rgb(18 18 17 / .94); border: 1px solid var(--line); border-top: 3px solid var(--amber); }
-.demo:not(:empty) { border-top: 1px solid var(--line); padding-top: 1rem; }
+.demo:not(:empty) { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
 .demo .primary { background: none; color: var(--pale); }
 .recovery-code { font-size: 1.25rem; color: var(--pale); background: var(--ink); border: 1px dashed var(--amber); padding: .9rem; user-select: all; }
 .intro { position: fixed; inset: 0; width: 100%; border: 0; border-radius: 0; background: none; display: grid; align-content: center; justify-items: start; gap: 2.4rem; padding: 0 clamp(1.25rem, 8vw, 9rem); text-align: left; transition: opacity .45s; }
@@ -208,10 +219,12 @@ dialog::backdrop { background: rgb(0 0 0 / .75); }
   .library nav { grid-auto-flow: column; grid-auto-columns: minmax(12rem, 1fr); overflow-x: auto; }
   .library nav a { border-left: 0; border-bottom: 4px solid var(--line); }
   .access { margin-inline: auto; }
+  .steps li:not([aria-current]) { display: none; }
 }
 @media (max-width: 480px) {
   .account .person span, .intro-identity svg { display: none; }
-  .topbar nav a { padding-inline: .6rem; }
+  .topbar nav { gap: 0; }
+  .topbar nav a { padding-inline: .55rem; font-size: .86rem; }
   .post { gap: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

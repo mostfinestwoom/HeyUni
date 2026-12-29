@@ -59,13 +59,18 @@ export async function community(app, id) {
   ];
 }
 
-/** Cada publicación o comentario de hoy llena una celda del tanque. */
+/** Cada publicación o comentario de hoy llena una celda. */
+export function tank(produced, quota) {
+  const cells = Math.min(quota, 30);
+  return h('div', { className: 'tank', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': quota, 'aria-valuenow': Math.min(produced, quota), 'aria-label': 'Cuota de energía' },
+    Array.from({ length: cells }, (_, i) => h('span', { className: i < Math.floor(cells * produced / quota) ? 'full' : '' })));
+}
+
 function daily(report, me) {
-  const missing = report.quota - report.produced, cells = Math.min(report.quota, 30);
+  const missing = report.quota - report.produced;
   return [
     h('h2', {}, 'Energía de hoy'),
-    h('div', { className: 'tank', role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': report.quota, 'aria-valuenow': Math.min(report.produced, report.quota), 'aria-label': 'Cuota de energía' },
-      Array.from({ length: cells }, (_, i) => h('span', { className: i < Math.floor(cells * report.produced / report.quota) ? 'full' : '' }))),
+    tank(report.produced, report.quota),
     h('p', {}, h('strong', { className: 'figure' }, `${report.produced} / ${report.quota}`), ' ',
       missing <= 0 ? 'Cuota cumplida.' : missing === 1 ? 'Falta un aporte.' : `Faltan ${missing} aportes.`),
     h('details', {}, h('summary', {}, 'Cómo se calcula'),

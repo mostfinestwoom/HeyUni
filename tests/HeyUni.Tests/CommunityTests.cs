@@ -33,9 +33,42 @@ public class CommunityTests(TestApp app)
 
         var closed = await owner.Http.Post<Item>("/api/communities", new { name = "Cerrada", rules = "Respeto", open = false });
         await guest.Http.Rejects(NotFound, "unavailable", Put, $"/api/communities/{closed.Id}/membership");
-        await owner.Http.Send(Put, $"/api/communities/{closed.Id}/members", new { login = guest.Login, role = "MEMBER", state = "ACTIVE" });
-        Assert.Single(await guest.Http.Get<List<Community>>("/api/me/communities"));
+        Assert.Empty(await guest.Http.Get<List<Community>>("/api/me/communities"));
     }
+
+    [Fact]
+    public async Task Invitation_opens_a_closed_community_but_not_to_removed_members()
+    {
+        var owner = await app.Register(); var guest = await app.Register(); var late = await app.Register();
+        var closed = await owner.Http.Post<Item>("/api/communities", new { name = "Cerrada", rules = "Respeto", open = false });
+        var path = $"/api/communities/{closed.Id}";
+        await guest.Http.Rejects(NotFound, "unavailable", Post, $"{path}/invitation", new { });
+        var invitation = await owner.Http.Post<Invitation>($"{path}/invitation", new { });
+        Assert.Equal(invitation, await owner.Http.Post<Invitation>($"{path}/invitation", new { }));
+        await guest.Http.Rejects(NotFound, "unavailable", Post, "/api/invitations", new { code = "inventado" });
+        await guest.Http.Rejects(NotFound, "unavailable", Post, "/api/invitations", new { });
+
+        Assert.Equal(closed.Id, (await guest.Http.Post<Item>("/api/invitations", invitation)).Id);
+        Assert.Equal("MEMBER", Assert.Single(await guest.Http.Get<List<Community>>("/api/me/communities")).Role);
+        await guest.Http.Rejects(NotFound, "unavailable", Post, $"{path}/invitation", new { });
+
+        await owner.Http.Send(Put, $"{path}/members", new { accountId = guest.Id, role = "MEMBER", state = "REMOVED" });
+        await guest.Http.Rejects(NotFound, "unavailable", Post, "/api/invitations", invitation);
+        Assert.NotEqual(invitation, await owner.Http.Post<Invitation>($"{path}/invitation?renew=true", new { }));
+        await late.Http.Rejects(NotFound, "unavailable", Post, "/api/invitations", invitation);
+    }
+
+    [Fact]
+    public async Task Nobody_can_be_added_by_their_card()
+    {
+        var owner = await app.Register(); var target = await app.Register();
+        var community = await owner.Community();
+        var response = await owner.Http.Try(Put, $"{community}/members", new { login = target.Login, role = "MEMBER", state = "ACTIVE" });
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.Empty(await target.Http.Get<List<Community>>("/api/me/communities"));
+    }
+
+    private sealed record Invitation(string Code);
 
     [Fact]
     public async Task Last_administrator_cannot_leave_members_behind()
@@ -233,6 +266,13 @@ public class CommunityTests(TestApp app)
         var change = new { alias = "Alias nuevo", description = "", version = profile.Version };
         await owner.Http.Send(Put, "/api/me/profile", change);
         await owner.Http.Rejects(Conflict, "stale_profile", Put, "/api/me/profile", change);
+
+        // Un valor anterior a la lista se conserva, pero no se puede escribir uno nuevo que no esté en ella.
+        await app.Sql<object>("update replica.account_profile set declared_university = 'Escrita a mano' where account_id = @id", new { id = owner.Id });
+        object Edit(string university, string career) => new { alias = "Alias nuevo", description = "", declaredUniversity = university, declaredCareer = career, version = profile.Version + 1 };
+        await owner.Http.Rejects(BadRequest, "invalid_request", Put, "/api/me/profile", Edit("Otra escrita a mano", "Derecho"));
+        await owner.Http.Rejects(BadRequest, "invalid_request", Put, "/api/me/profile", Edit("Escrita a mano", "Inventada"));
+        await owner.Http.Send(Put, "/api/me/profile", Edit("Escrita a mano", "Derecho"));
     }
 
     [Fact]

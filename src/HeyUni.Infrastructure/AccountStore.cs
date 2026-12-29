@@ -5,8 +5,8 @@ namespace HeyUni.Infrastructure;
 internal sealed class AccountStore(Database db) : IAccountStore
 {
     public Task<Guid> Register(Registration registration, string passwordHash, byte[] recoveryHash, CancellationToken ct) =>
-        db.Single<Guid>("select replica.register_member(@Login, @passwordHash, @Alias, @DeclaredUniversity, @DeclaredCareer, @recoveryHash)",
-            new { registration.Login, passwordHash, registration.Alias, registration.DeclaredUniversity, registration.DeclaredCareer, recoveryHash }, ct);
+        db.Single<Guid>("select replica.register_member(@Login, @passwordHash, @Alias, @UniversityName, @Career, @recoveryHash)",
+            new { registration.Login, passwordHash, registration.Alias, registration.UniversityName, registration.Career, recoveryHash }, ct);
 
     public Task<StoredAccount?> Find(string login, CancellationToken ct) =>
         db.Find<StoredAccount>("select account_id, login_identifier, password_hash, enabled from replica.lookup_access_account(@login)",

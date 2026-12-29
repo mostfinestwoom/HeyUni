@@ -1,16 +1,17 @@
 import { get, put } from '../api.js';
 import { avatar, drawAvatar } from '../art.js';
 import { decode, encode, shuffle, TRAITS } from '../avatar.js';
+import { accessOptions, careerPicker, universityPicker } from '../catalog.js';
 import { button, field, form, h, link, time, toast } from '../dom.js';
 
 export async function ownProfile(app) {
-  const data = await get('/me/profile');
+  const [data, options] = await Promise.all([get('/me/profile'), accessOptions()]);
   const alias = h('input', { required: true, minLength: 2, maxLength: 60, value: data.alias }), description = h('textarea', { maxLength: 300, rows: 3, value: data.description });
-  const university = h('input', { maxLength: 120, value: data.declaredUniversity ?? '' }), career = h('input', { maxLength: 120, value: data.declaredCareer ?? '' });
+  const university = universityPicker(options, 'name', data.declaredUniversity), career = careerPicker(options, data.declaredCareer);
   return [h('h1', {}, 'Mi perfil'), h('div', { className: 'profile' },
     h('div', { className: 'stack' }, avatar(data.avatar, data.accountId, 200), link('Editar credencial', '#/perfil/credencial', 'button'), link('Cambiar contraseña', '#/perfil/contrasena', 'button')),
     form({
-      submit: 'Guardar perfil', fields: [field('Alias', alias), field('Descripción', description), field('Universidad', university, 'Dato declarado por ti, sin verificar.'), field('Carrera', career)],
+      submit: 'Guardar perfil', fields: [field('Alias', alias, 'No uses tu nombre real.'), field('Descripción', description), field('Universidad', university, 'Lo que muestra tu perfil, sin verificar. No cambia la universidad con la que entras.'), field('Carrera', career)],
       action: async () => {
         await put('/me/profile', { alias: alias.value, description: description.value, declaredUniversity: university.value, declaredCareer: career.value, version: data.version });
         app.me = await get('/me');

@@ -23,6 +23,18 @@ export async function communities(app) {
   ];
 }
 
+/** Entrar es decisión de quien recibe el enlace: abrirlo no lo une a nada. */
+export const invitation = (app, code) => [h('h1', {}, 'Te invitaron a una comunidad'), form({
+  className: 'narrow', submit: 'Unirme', extra: link('Ahora no', '#/comunidades', 'button'),
+  fields: h('p', {}, 'Si te unes, sus integrantes verán tu alias, tu perfil y lo que publiques en ella.'),
+  action: async () => {
+    let joined;
+    try { joined = await post('/invitations', { code }); }
+    catch (error) { throw error.status === 404 ? new Error('Esta invitación ya no sirve o no puedes usarla. Pide un enlace nuevo a quien te invitó.') : error; }
+    app.go(`c/${joined.id}`);
+  }
+})];
+
 export const openField = checked => h('label', { className: 'check' }, h('input', { type: 'checkbox', name: 'open', checked }), 'Abierta: cualquiera puede encontrarla y unirse');
 
 export function newCommunity(app) {

@@ -62,14 +62,7 @@ public sealed class CommunityEdit(string name, string? description, string rules
     public Guid? OfferingId { get; } = offeringId;
 }
 
-/// <summary>Se identifica al miembro por cuenta (ya está dentro) o por identificador (se le agrega).</summary>
-public sealed class MemberEdit(Guid? accountId, string? login, string role, string state)
-{
-    public Guid? AccountId { get; } = accountId;
-    public string? Login { get; } = accountId is null ? LoginIdentifier.Require(login) : null;
-    public string Role { get; } = role;
-    public string State { get; } = state;
-}
+public sealed record MemberEdit(Guid AccountId, string Role, string State);
 
 public sealed class TagEdit(Guid? id, string name, bool active)
 {
@@ -141,6 +134,8 @@ public interface ICommunityStore
     Task<Administration> Administration(Guid actor, Guid community, CancellationToken ct);
     Task Update(Guid actor, Guid community, CommunityEdit edit, CancellationToken ct);
     Task SetMember(Guid actor, Guid community, MemberEdit edit, CancellationToken ct);
+    Task<string> Invitation(Guid actor, Guid community, bool renew, CancellationToken ct);
+    Task<Guid> AcceptInvitation(Guid actor, string code, CancellationToken ct);
     Task<List<Tag>> Tags(Guid actor, Guid community, CancellationToken ct);
     Task<Guid> SaveTag(Guid actor, Guid community, TagEdit edit, CancellationToken ct);
 

@@ -1,21 +1,29 @@
+using System.Text.Json.Serialization;
 using HeyUni.Domain;
 
 namespace HeyUni.Application;
 
 // Los datos de entrada se validan al construirse: no puede existir un registro con valores fuera de límite.
 // Son clases y no records porque el ToString de un record incluiría la contraseña.
-public sealed class Registration(string login, string password, string alias, string? declaredUniversity, string? declaredCareer)
+public sealed class Registration(string university, string studentCard, string password, string alias, string? career)
 {
-    public string Login { get; } = LoginIdentifier.Require(login);
+    public string University { get; } = AcademicCatalog.Find(university) is null ? throw HeyUniException.Invalid("invalid_university") : university;
+    public string StudentCard { get; } = LoginIdentifier.FromCard(university, studentCard) is null ? throw HeyUniException.Invalid("invalid_card") : studentCard;
     public string Password { get; } = PasswordPolicy.Require(password);
     public string Alias { get; } = BoundedText.Require(alias, 2, 60, "invalid_alias");
-    public string? DeclaredUniversity { get; } = BoundedText.Optional(declaredUniversity, 120);
-    public string? DeclaredCareer { get; } = BoundedText.Optional(declaredCareer, 120);
+    public string? Career { get; } = string.IsNullOrEmpty(career) ? null
+        : AcademicCatalog.HasCareer(career) ? career : throw HeyUniException.Invalid("invalid_request");
+
+    [JsonIgnore] public string Login => LoginIdentifier.FromCard(University, StudentCard)!;
+    [JsonIgnore] public string UniversityName => AcademicCatalog.Find(University)!.Name;
 }
 
-public sealed class Credentials(string? login, string? password)
+/// <summary>Se entra con universidad y carnet. Las cuentas anteriores a ese cambio conservan su identificador libre.</summary>
+public sealed class Credentials(string? login, string? university, string? studentCard, string? password)
 {
-    public string? Login { get; } = login;
+    public string? Login { get; } = login ?? LoginIdentifier.FromCard(university, studentCard);
+    public string? University { get; } = university;
+    public string? StudentCard { get; } = studentCard;
     public string? Password { get; } = password;
 }
 
@@ -25,9 +33,11 @@ public sealed class PasswordChange(string? current, string replacement)
     public string Replacement { get; } = PasswordPolicy.Require(replacement);
 }
 
-public sealed class Recovery(string? login, string? code, string replacement)
+public sealed class Recovery(string? login, string? university, string? studentCard, string? code, string replacement)
 {
-    public string? Login { get; } = login;
+    public string? Login { get; } = login ?? LoginIdentifier.FromCard(university, studentCard);
+    public string? University { get; } = university;
+    public string? StudentCard { get; } = studentCard;
     public string? Code { get; } = code;
     public string Replacement { get; } = PasswordPolicy.Require(replacement);
 }
@@ -120,6 +130,16 @@ public sealed class AccountService(IAccountStore accounts, IPasswordVault passwo
             || !await accounts.ReplacePassword(actor.AccountId, account.PasswordHash, passwords.Hash(change.Replacement),
                 Secret.HashOf(sessionToken), ct))
             throw HeyUniException.Invalid("wrong_password");
+    }
+
+    /// <summary>Solo admite universidades y carreras del catálogo, o el valor que ya tenía la cuenta.</summary>
+    public async Task<Profile> UpdateProfile(Guid actor, ProfileEdit edit, CancellationToken ct)
+    {
+        var current = await accounts.OwnProfile(actor, ct);
+        if ((edit.DeclaredUniversity is { } university && university != current.DeclaredUniversity && !AcademicCatalog.HasUniversity(university))
+            || (edit.DeclaredCareer is { } career && career != current.DeclaredCareer && !AcademicCatalog.HasCareer(career)))
+            throw HeyUniException.Invalid("invalid_request");
+        return await accounts.UpdateProfile(actor, edit, ct);
     }
 
     /// <summary>Cambia la contraseña con el código de un solo uso y devuelve el siguiente código.</summary>

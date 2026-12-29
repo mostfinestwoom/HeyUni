@@ -8,6 +8,8 @@ public static class CommunityEndpoints
 {
     public sealed record Vote(int Value);
 
+    public sealed record InvitationCode(string? Code);
+
     private static Guid Actor(HttpContext http) => SessionAuthentication.Actor(http).AccountId;
 
     public static void MapCommunities(this IEndpointRouteBuilder api)
@@ -20,6 +22,10 @@ public static class CommunityEndpoints
         all.MapPost("", async (CommunityDraft draft, HttpContext http, ICommunityStore store, CancellationToken ct) =>
                 Results.Created((string?)null, new PostCreated(await store.Create(Actor(http), draft, ct))))
             .Produces<PostCreated>(StatusCodes.Status201Created).WithSummary("Quien la crea queda como administrador");
+
+        api.MapPost("/invitations", async (InvitationCode invitation, HttpContext http, ICommunityStore store, CancellationToken ct) =>
+                new PostCreated(await store.AcceptInvitation(Actor(http), invitation.Code ?? "", ct))).WithTags("Comunidades")
+            .ProducesProblem(StatusCodes.Status404NotFound).WithSummary("Unirse con el código de un enlace de invitación, aunque la comunidad sea cerrada");
 
         var one = all.MapGroup("/{community:guid}").ProducesProblem(StatusCodes.Status404NotFound);
         one.MapPut("", (Guid community, CommunityEdit edit, HttpContext http, ICommunityStore store, CancellationToken ct) =>
@@ -63,6 +69,9 @@ public static class CommunityEndpoints
             store.Administration(Actor(http), community, ct));
         admin.MapPut("/members", (Guid community, MemberEdit edit, HttpContext http, ICommunityStore store, CancellationToken ct) =>
             Done(store.SetMember(Actor(http), community, edit, ct))).ProducesProblem(StatusCodes.Status409Conflict);
+        admin.MapPost("/invitation", async (Guid community, bool? renew, HttpContext http, ICommunityStore store, CancellationToken ct) =>
+            new InvitationCode(await store.Invitation(Actor(http), community, renew ?? false, ct)))
+            .WithSummary("Código de invitación vigente; renew=true lo cambia e invalida el anterior");
         admin.MapGet("/tags", (Guid community, HttpContext http, ICommunityStore store, CancellationToken ct) => store.Tags(Actor(http), community, ct));
         admin.MapPut("/tags", async (Guid community, TagEdit edit, HttpContext http, ICommunityStore store, CancellationToken ct) =>
             new PostCreated(await store.SaveTag(Actor(http), community, edit, ct))).ProducesProblem(StatusCodes.Status409Conflict);

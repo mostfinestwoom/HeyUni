@@ -3,11 +3,12 @@ import { avatar, emblem } from './art.js';
 import { button, h, link, toast } from './dom.js';
 import { access } from './views/access.js';
 import { administration } from './views/administration.js';
-import { communities, newCommunity } from './views/communities.js';
+import { communities, invitation, newCommunity } from './views/communities.js';
 import { community } from './views/community.js';
 import { library, store } from './views/academics.js';
 import { moderation } from './views/moderation.js';
 import { credential, ownProfile, password, profile } from './views/profile.js';
+import { tutorial } from './views/tutorial.js';
 
 const root = document.getElementById('app');
 
@@ -18,6 +19,8 @@ const routes = [
   [/^c\/([\w-]+)$/, community, 'Comunidad'],
   [/^c\/([\w-]+)\/administrar$/, administration, 'Administrar'],
   [/^c\/([\w-]+)\/moderacion$/, moderation, 'Moderación'],
+  [/^invitacion\/([\w-]+)$/, invitation, 'Invitación'],
+  [/^tutorial$/, tutorial, 'Tutorial'],
   [/^biblioteca(?:\/([\w-]+))?$/, library, 'Biblioteca'],
   [/^tienda$/, store, 'Tienda'],
   [/^perfil$/, ownProfile, 'Mi perfil'],
@@ -26,11 +29,16 @@ const routes = [
   [/^p\/([\w-]+)$/, profile, 'Perfil']
 ];
 
+const invited = () => location.hash.startsWith('#/invitacion/');
+
 const app = {
   me: null,
   go(path) { if (location.hash === `#/${path}`) render(); else location.hash = `#/${path}`; },
   reload: () => render(),
-  async signedIn() { app.me = await get('/me'); app.go('comunidades'); }
+  async signedIn() {
+    app.me = await get('/me');
+    if (invited()) render(); else app.go(localStorage.getItem('tutorial') ? 'comunidades' : 'tutorial');
+  }
 };
 
 let visit = 0;
@@ -40,7 +48,7 @@ async function render() {
   if (!app.me) {
     try { app.me = await get('/me'); } catch (error) {
       if (current !== visit) return;
-      return showAccess(error.status === 401 ? '' : error.message);
+      return showAccess(error.status !== 401 ? error.message : invited() ? 'Entra o crea una cuenta para aceptar la invitación.' : '');
     }
   }
   const path = location.hash.replace(/^#\/?/, '') || 'comunidades';
@@ -73,7 +81,7 @@ function shell(path) {
   root.replaceChildren(
     h('header', { className: 'topbar' },
       h('a', { href: '#/comunidades', className: 'brand' }, emblem(34), 'HeyUni'),
-      h('nav', { 'aria-label': 'Principal' }, item('Comunidades', 'comunidades'), app.me.university && [item('Biblioteca', 'biblioteca'), item('Tienda', 'tienda')]),
+      h('nav', { 'aria-label': 'Principal' }, item('Comunidades', 'comunidades'), app.me.university && [item('Biblioteca', 'biblioteca'), item('Tienda', 'tienda')], item('Tutorial', 'tutorial')),
       h('div', { className: 'account' },
         h('a', { href: '#/perfil', className: 'person', 'aria-label': `Mi perfil: ${app.me.alias}` }, avatar(app.me.avatar, app.me.accountId, 36), h('span', {}, app.me.alias)),
         button('Salir', signOut))),

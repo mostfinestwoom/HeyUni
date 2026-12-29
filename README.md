@@ -52,6 +52,8 @@ Navegador (wwwroot) ── HTTP/JSON ──> HeyUni.Api            endpoints, se
   comprueba y se niega a funcionar con un usuario más poderoso.
 - **Sesiones que se pueden revocar.** El navegador guarda un token opaco en una cookie `HttpOnly`; la base, solo su hash.
   Cambiar la contraseña cierra las demás sesiones en la misma transacción.
+- **El carnet sirve para entrar, no para mostrarse.** Los demás ven un alias. Ninguna respuesta de la API incluye el carnet,
+  tampoco para moderadores, y a una comunidad cerrada se entra con un enlace, no buscando a la persona.
 - **Repetir una petición no duplica el efecto.** Publicar y canjear llevan una clave de idempotencia.
 - **Avatares, portadas y árbol son código.** Se calculan a partir de seis números o de una semilla; no hay imágenes.
 
@@ -71,6 +73,8 @@ los avatares salen idénticos a los del prototipo en Java.
 ## Límites conocidos
 
 - Sin correo: quien pierda la contraseña **y** su código de recuperación pierde la cuenta.
+- El carnet no se verifica con la universidad: es una pista para revisar un caso, no una prueba de identidad.
+- La lista de universidades viene de un directorio no oficial.
 - Los límites de intentos se cuentan en memoria, así que suponen una sola instancia.
 - La lista de comunidades abiertas muestra 50 como máximo.
 - Los datos académicos son ficticios. No hay pantalla para cargar materias ni para borrar una cuenta.

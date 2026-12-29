@@ -14,7 +14,11 @@ export const TRAITS = [
     ['Coleta', 'M136,34 L172,30 L190,62 L182,128 L164,150 L160,96 L146,66 Z', 'M46,92 L48,54 L70,28 L104,20 L138,30 L154,58 L154,90 L140,62 L104,52 L62,72 Z'],
     ['Bob', 'M42,66 L66,28 L134,28 L158,66 L168,138 L142,150 L58,150 L32,138 Z', 'M44,88 L50,48 L70,26 L104,20 L138,32 L154,56 L156,88 L140,70 L118,54 L110,72 L92,56 L82,70 L64,62 L52,88 Z'],
     ['Puntas', 'M50,90 L30,84 L44,66 L30,48 L54,46 L56,22 L78,32 L98,10 L114,30 L142,18 L144,42 L170,48 L156,66 L170,84 L150,90 Z', 'M48,86 L50,52 L74,30 L126,30 L150,52 L152,86 L138,64 L126,82 L112,62 L98,84 L84,62 L70,80 L60,64 Z'],
-    ['Ondulado', 'M48,50 Q100,2 152,50 Q174,70 158,92 Q178,114 158,134 Q166,156 142,160 L58,160 Q34,156 42,134 Q22,114 42,92 Q26,70 48,50 Z', 'M46,90 Q40,60 56,46 Q66,22 100,20 Q134,22 144,46 Q160,60 154,90 Q142,82 142,66 Q126,76 114,60 Q100,78 86,60 Q74,76 58,66 Q58,82 46,90 Z']]],
+    ['Ondulado', 'M48,50 Q100,2 152,50 Q174,70 158,92 Q178,114 158,134 Q166,156 142,160 L58,160 Q34,156 42,134 Q22,114 42,92 Q26,70 48,50 Z', 'M46,90 Q40,60 56,46 Q66,22 100,20 Q134,22 144,46 Q160,60 154,90 Q142,82 142,66 Q126,76 114,60 Q100,78 86,60 Q74,76 58,66 Q58,82 46,90 Z'],
+    ['Rizado', 'M40,112 Q20,106 28,88 Q12,75 28,61 Q22,38 46,37 Q52,15 76,21 Q100,4 124,21 Q148,15 154,37 Q178,38 172,61 Q188,75 172,88 Q180,106 160,112 Z', 'M46,86 Q36,72 48,58 Q46,39 68,37 Q82,21 100,29 Q118,21 132,37 Q154,39 152,58 Q164,72 154,86 Q140,81 140,67 Q126,73 118,59 Q100,73 82,59 Q74,73 60,67 Q60,81 46,86 Z'],
+    ['Moño', 'M50,92 L46,58 L70,30 L82,30 L74,22 L80,14 L92,10 L108,10 L120,14 L126,22 L118,30 L130,30 L154,58 L150,92 Z', 'M47,88 L48,54 L70,31 L100,25 L130,31 L152,54 L153,88 L141,62 L100,45 L59,62 Z'],
+    ['Trenzas', 'M48,92 L46,58 L70,30 L130,30 L154,58 L152,92 Z', 'M100,24 L70,29 L46,54 L42,86 L32,96 L42,110 L31,122 L41,136 L31,148 L38,162 L50,162 L56,148 L48,136 L55,122 L48,110 L56,96 L54,74 L72,64 L100,42 L128,64 L146,74 L144,96 L152,110 L145,122 L152,136 L144,148 L150,162 L162,162 L169,148 L159,136 L169,122 L158,110 L168,96 L158,86 L154,54 L130,29 Z'],
+    ['Rapado', 'M52,84 L51,54 L70,37 L130,37 L149,54 L148,84 Z', 'M50,80 L50,53 L70,37 L100,33 L130,37 L150,53 L150,80 L142,60 L122,54 L78,54 L58,60 Z']]],
   ['Expresión', [
     ['Analítica', 'M61,92 L91,92 L86,112 L66,112 Z', 'M64,84 L90,84 M110,84 L136,84', 95, 13],
     ['Neutra', 'M62,88 L90,88 L90,112 L62,112 Z', 'M66,80 L88,80 M112,80 L134,80', 93, 15],
@@ -30,9 +34,15 @@ export const TRAITS = [
 export const encode = choice => choice.join('-');
 export const shuffle = random => TRAITS.map(([, options]) => random.int(options.length));
 
+/** Opciones que había al empezar. No se amplían con el catálogo: cambiarían el avatar de quien nunca eligió uno. */
+const ORIGINAL = [6, 5, 4, 6, 5, 5];
+
 /** Quien no ha creado su credencial recibe una estable, derivada de su cuenta. */
 export function decode(code, accountId) {
-  if (!/^[0-9](-[0-9]){5}$/.test(code ?? '')) return shuffle(new JavaRandom(hashCode(accountId)));
+  if (!/^[0-9](-[0-9]){5}$/.test(code ?? '')) {
+    const random = new JavaRandom(hashCode(accountId));
+    return ORIGINAL.map(count => random.int(count));
+  }
   // Un cliente sin actualizar puede recibir una opción que todavía no conoce.
   return code.split('-').map((digit, trait) => Number(digit) < TRAITS[trait][1].length ? Number(digit) : 0);
 }

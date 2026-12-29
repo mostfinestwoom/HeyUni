@@ -1,5 +1,5 @@
-import { get, put } from '../api.js';
-import { button, field, form, h, link, select, toast } from '../dom.js';
+import { get, post, put } from '../api.js';
+import { button, copy, field, form, h, link, select, toast } from '../dom.js';
 import { openField } from './communities.js';
 
 const ROLES = [['MEMBER', 'Miembro'], ['MODERATOR', 'Moderador'], ['ADMIN', 'Administrador']];
@@ -10,7 +10,20 @@ export async function administration(app, id) {
   const name = h('input', { required: true, minLength: 3, maxLength: 100, value: settings.name });
   const description = h('textarea', { maxLength: 1000, rows: 3, value: settings.description });
   const rules = h('textarea', { required: true, maxLength: 3000, rows: 3, value: settings.rules }), open = openField(settings.open);
-  const login = h('input', { required: true, maxLength: 80, autocapitalize: 'none', spellcheck: false }), role = select(ROLES, 'MEMBER');
+  const address = h('input', { readOnly: true }), invitation = h('div', { className: 'form narrow', hidden: true });
+  const invite = renew => async () => {
+    try {
+      const { code } = await post(`${path}/invitation${renew ? '?renew=true' : ''}`);
+      address.value = `${location.origin}/#/invitacion/${code}`;
+      invitation.hidden = false;
+      show.hidden = true;
+      address.select();
+      if (renew) toast('Enlace nuevo. El anterior dejó de funcionar.');
+    } catch (error) { toast(error.message); }
+  };
+  const show = button('Invitar con un enlace', invite(false));
+  invitation.append(field('Enlace de invitación', address, 'Quien lo abra podrá unirse, aunque la comunidad sea cerrada. Después puedes cambiar su rol arriba.'),
+    h('div', { className: 'row' }, button('Copiar enlace', async () => toast(await copy(address.value)), 'primary'), button('Cambiar el enlace', invite(true))));
   const tagName = h('input', { required: true, maxLength: 40 });
   const saved = message => { toast(message); app.reload(); };
 
@@ -35,14 +48,7 @@ export async function administration(app, id) {
             event.target.disabled = false;
           })));
         })))),
-      form({
-        className: 'inline', submit: 'Agregar', fields: [field('Agregar por identificador', login), field('Rol', role)],
-        action: async () => {
-          try { await put(`${path}/members`, { login: login.value, role: role.value, state: 'ACTIVE' }); }
-          catch (error) { throw error.status === 404 ? new Error('No hay ninguna cuenta con ese identificador.') : error; }
-          saved('Integrante agregado.');
-        }
-      })),
+      h('div', { className: 'row' }, show), invitation),
     h('section', {}, h('h2', {}, 'Etiquetas'),
       h('ul', { className: 'plain-list' }, data.tags.map(tag => h('li', { className: 'row' }, h('span', { className: tag.active ? '' : 'muted' }, tag.active ? tag.name : `${tag.name} (retirada)`),
         button(tag.active ? 'Retirar' : 'Recuperar', async () => {
